@@ -145,6 +145,24 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 .tr{display:flex;gap:10px}.tr>div{flex:1}
 .ed{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:6px;transition:all .2s}
 .ed:hover{color:var(--p3);transform:scale(1.2)}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@keyframes tin{from{opacity:0;top:0}to{opacity:1;top:18px}}
+.conf{position:fixed;top:-30px;z-index:400;pointer-events:none;animation:fall 2.4s ease-in forwards}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,var(--p1),var(--p2));color:#fff;padding:12px 20px;border-radius:30px;font-weight:bold;z-index:500;box-shadow:0 10px 30px #0008;animation:tin .4s;max-width:90vw;text-align:center}
+.bdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:10px}
+.bd{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;font-size:12px}
+.bd i{display:block;font-style:normal;font-size:30px;margin-bottom:4px}
+.bd.off{opacity:.35;filter:grayscale(1)}
+.rwr{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rwr .n{flex:1}
+.rwr button{padding:8px 14px;font-size:13px;border-radius:20px;width:auto;margin:0}
+.rwr button.dis{opacity:.4;pointer-events:none}
+.str{height:10px;background:var(--line);border-radius:10px;overflow:hidden;margin:6px 0}
+.str div{height:100%;border-radius:10px;transition:width .6s}
+.wsc{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:6px;animation:up .5s}
+.wsc h3{font-size:15px;margin-bottom:10px;color:var(--p3)}
+.wsc p{font-size:14px;margin:6px 0}
+.fzb{margin-top:10px;width:100%;padding:10px;border:1px dashed var(--p3);background:none;color:var(--p3);border-radius:14px;cursor:pointer;font-size:14px}
 .dt{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.6;white-space:pre-wrap;word-break:break-word;background:var(--bg);border-radius:12px;padding:8px 12px;border-right:3px solid var(--c)}
 .strip{display:flex;flex-direction:column;gap:8px;grid-template-columns:none}
 .sd{display:flex;align-items:center;gap:14px;padding:12px 16px;text-align:right;border-radius:16px}
@@ -223,6 +241,7 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <div class="strip" id="strip"></div>
 <div class="sum" id="sum"></div>
 <div class="list" id="list"></div>
+<div id="wsum"></div>
 </div>
 
 <div class="view" id="vMonth">
@@ -259,6 +278,7 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <input class="inp" id="name" placeholder="اسم العادة... مثلًا: شرب مياه" autocomplete="off">
 <textarea class="inp" id="details" rows="3" placeholder="التفاصيل (اختياري)... مثلًا: أذاكر الوحدة الخامسة وأحل التمارين" style="margin-top:10px;resize:vertical;font-family:inherit"></textarea>
 <label>النوع</label><div class="opts" id="cats"></div>
+<label>الصعوبة (بتحدد النقط اللي بتكسبها)</label><div class="opts" id="diffs"></div>
 <div id="dayBlock"><label>الأيام <span id="wkTxt" style="color:var(--p3);font-size:12px"></span></label>
 <div class="opts dys" id="dys"></div>
 <div class="opts" style="margin-top:8px"><button type="button" class="o q" id="allD">كل الأيام</button><button type="button" class="o q" id="workD">أيام العمل</button><button type="button" class="o q" id="noD">مسح</button></div></div>
@@ -280,6 +300,9 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 
 <div id="login"><h1>MS7</h1><p>سجّل دخولك بحساب جوجل عشان عاداتك تبقى ليك لوحدك وتظهر على كل أجهزتك.</p><button class="btn" id="loginBtn">🔐 الدخول بحساب جوجل</button><p id="loginErr" style="margin-top:16px;color:var(--red)"></p></div>
 
+<div class="modal" id="rwM"><div class="sheet" id="rwBox"></div></div>
+<div class="modal" id="achM"><div class="sheet" id="achBox"></div></div>
+
 <div class="modal" id="habM"><div class="sheet" id="habBox"></div></div>
 
 <div class="modal" id="dayM"><div class="sheet" id="dayBox"></div></div>
@@ -293,10 +316,10 @@ const CATS={'صحة':['#2ee59d','💚'],'دراسة':['#27d3ff','📚'],'شغل'
 const QT=[['🌅 صباحًا','07:00'],['☀️ ظهرًا','13:00'],['🌇 عصرًا','17:00'],['🌙 مساءً','21:00']];
 
 let LS='ms7v2',UID=null;
-let habits=[],tomb={};
+let habits=[],tomb={},X={fz:{},rw:{},rd:{}};
 function loadFor(uid){
  UID=uid;LS='ms7v3_'+uid;
- habits=[];tomb={};
+ habits=[];tomb={};X={fz:{},rw:{},rd:{}};
  try{
   let v=JSON.parse(localStorage.getItem(LS)||'null');
   if(!v&&!localStorage.getItem('ms7migrated')){
@@ -307,10 +330,10 @@ function loadFor(uid){
     if(Array.isArray(o1)&&o1.length){v={h:o1,t:{}};localStorage.setItem('ms7migrated',uid)}
    }
   }
-  if(v){habits=Array.isArray(v.h)?v.h:Object.values(v.h||{});tomb=v.t||{}}
+  if(v){habits=Array.isArray(v.h)?v.h:Object.values(v.h||{});tomb=v.t||{};X=normX(v.x)}
  }catch(e){habits=[]}
  habits.forEach(h=>{if(h.day!==undefined&&!h.days){h.days=[h.day];delete h.day}norm(h);if(!h.u)h.u=Date.now()});
- localStorage.setItem(LS,JSON.stringify({h:habits,t:tomb}));
+ localStorage.setItem(LS,JSON.stringify({h:habits,t:tomb,x:X}));
 }
 function norm(h){
  h.log=h.log||{};h.lu=h.lu||{};
@@ -320,9 +343,20 @@ function norm(h){
  h.u=h.u||0;return h;
 }
 habits.forEach(h=>{if(h.day!==undefined&&!h.days){h.days=[h.day];delete h.day}norm(h);if(!h.u)h.u=Date.now()});
-function save(){localStorage.setItem(LS,JSON.stringify({h:habits,t:tomb}));pushSoon()}
+function save(){localStorage.setItem(LS,JSON.stringify({h:habits,t:tomb,x:X}));pushSoon()}
 function setLog(h,k,v){h.log[k]=v;h.lu[k]=Date.now()}
 function delHab(h){habits=habits.filter(x=>x.id!==h.id);tomb[h.id]=Date.now()}
+function normX(x){x=x||{};return{fz:x.fz||{},rw:x.rw||{},rd:x.rd||{}}}
+function mergeX(a,b){
+ a=normX(a);b=normX(b);
+ const o={fz:{...b.fz,...a.fz},rw:{},rd:{...b.rd,...a.rd}};
+ Object.keys(a.fz).forEach(k=>{o.fz[k]=Math.max(a.fz[k]||0,b.fz[k]||0)});
+ new Set([...Object.keys(a.rw),...Object.keys(b.rw)]).forEach(id=>{
+  const p=a.rw[id],q=b.rw[id];
+  o.rw[id]=!p?q:!q?p:((p.u||0)>=(q.u||0)?p:q);
+ });
+ return o;
+}
 
 const $=id=>document.getElementById(id);
 let weekOffset=0,selDay=new Date().getDay(),yearShown=new Date().getFullYear();
@@ -362,6 +396,7 @@ function dayStreak(){
   const info=dayInfo(addDays(today,-i));
   if(info.pct===null)continue;
   if(info.pct===100)s++;
+  else if(X.fz[info.key])continue;
   else if(i===0)continue;
   else break;
  }
@@ -406,7 +441,7 @@ function renderWeek(anim){
  const C=2*Math.PI*40;
  const pct=info.pct||0;
  $('sum').innerHTML='<div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'" id="fg"/></svg><span>'+(info.total?pct+'%':'—')+'</span></div><div><h2>'+DAYS[selDay]+' '+date.getDate()+' '+MONTHS[date.getMonth()]+'</h2><p>'+(info.total?('خلصت '+info.done+' من '+info.total+(pct===100?' 🎉 يوم مثالي!':'')):'مفيش عادات في اليوم ده')+'</p></div>';
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=$('fg');if(f)f.style.strokeDashoffset=C*(1-pct/100)}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=$('fg');if(f)f.style.strokeDashoffset=C*(1-pct/100)}));addFreezeUI(info);renderWSum(ws);
  const list=$('list');
  if(anim){list.className='list '+dir;void list.offsetWidth}else list.className='list';
  list.innerHTML='';
@@ -416,10 +451,10 @@ function renderWeek(anim){
   const el=document.createElement('div');el.className='card'+(st==='done'?' done':'');
   el.style.setProperty('--c',c[0]);el.style.animationDelay=(n*60)+'ms';
   const s=streak(h,selDay);
-  el.innerHTML='<div class="ico">'+c[1]+'</div><div class="inf"><div class="nm">'+esc(h.name)+'</div><div class="meta">'+(h.time?'<span>🕒 '+tr(h)+'</span>':'')+'<span class="tg">'+h.cat+'</span>'+(s?'<span>🔥 '+s+' أسبوع</span>':'')+'</div>'+(h.details?'<div class="dt">'+esc(h.details)+'</div>':'')+'</div><button class="chk '+(st||'')+'">'+(st==='missed'?'✕':'✓')+'</button><button class="ed" title="تعديل">✏️</button><button class="x" title="حذف">🗑</button>';
+  el.innerHTML='<div class="ico">'+c[1]+'</div><div class="inf"><div class="nm">'+esc(h.name)+'</div><div class="meta">'+(h.time?'<span>🕒 '+tr(h)+'</span>':'')+'<span class="tg">'+h.cat+'</span>'+(s?'<span>🔥 '+s+' أسبوع</span>':'')+'<span>💪 '+strengthOf(h.name)+'%</span>'+'</div>'+(h.details?'<div class="dt">'+esc(h.details)+'</div>':'')+'</div><button class="chk '+(st||'')+'">'+(st==='missed'?'✕':'✓')+'</button><button class="ed" title="تعديل">✏️</button><button class="x" title="حذف">🗑</button>';
   el.querySelector('.chk').onclick=()=>{
    const cur=h.log[key];
-   setLog(h,key,!cur?'done':cur==='done'?'missed':'');
+   setLog(h,key,!cur?'done':cur==='done'?'missed':'');if(!cur)setTimeout(()=>afterDone(h,key),60);
    save();renderWeek(false);header();
   };
   el.querySelector('.x').onclick=()=>{
@@ -432,7 +467,7 @@ function renderWeek(anim){
 }
 function header(){
  $('bestStreak').textContent=bestStreakAll();
- let p=0;habits.forEach(h=>Object.values(h.log).forEach(v=>{if(v==='done')p+=10}));
+ let p=Math.max(0,coinBalance());
  $('points').textContent=p;
 }
 $('prevW').onclick=()=>{weekOffset--;dir='L';renderWeek(true)};
@@ -638,6 +673,8 @@ document.querySelectorAll('.nv').forEach(b=>b.onclick=()=>{
 function paintAdd(){
  $('cats').innerHTML='';
  Object.keys(CATS).forEach(k=>{const o=document.createElement('span');o.className='o'+(k===newCat?' on':'');o.textContent=CATS[k][1]+' '+k;o.onclick=()=>{newCat=k;paintAdd()};$('cats').appendChild(o)});
+ $('diffs').innerHTML='';
+ [[1,'🟢 سهلة (1)'],[2,'🟡 متوسطة (2)'],[4,'🔴 صعبة (4)']].forEach(d=>{const o=document.createElement('span');o.className='o'+(newDiff===d[0]?' on':'');o.textContent=d[1];o.onclick=()=>{newDiff=d[0];paintAdd()};$('diffs').appendChild(o)});
  $('dys').innerHTML='';
  ORD.forEach(i=>{const o=document.createElement('span');o.className='o'+(newDays.has(i)?' on':'');o.textContent=SHORT[i];o.onclick=()=>{newDays.has(i)?newDays.delete(i):newDays.add(i);paintAdd()};$('dys').appendChild(o)});
  $('times').innerHTML='';
@@ -655,10 +692,10 @@ $('time').onchange=()=>{
  paintAdd();
 };
 $('timeEnd').onchange=paintAdd;
-$('fab').onclick=()=>{editId=null;setEditUI(false);pickAddBase();newDays=new Set([addSel]);$('name').value='';$('time').value='';$('timeEnd').value='';paintAdd();$('details').value='';$('alOn').checked=false;$('tone').value='bell';syncAlUI();$('addM').classList.add('on');setTimeout(()=>$('name').focus(),300)};
+$('fab').onclick=()=>{editId=null;newDiff=1;setEditUI(false);pickAddBase();newDays=new Set([addSel]);$('name').value='';$('time').value='';$('timeEnd').value='';paintAdd();$('details').value='';$('alOn').checked=false;$('tone').value='bell';syncAlUI();$('addM').classList.add('on');setTimeout(()=>$('name').focus(),300)};
 $('cancel').onclick=()=>$('addM').classList.remove('on');
 $('addM').onclick=e=>{if(e.target.id==='addM')e.target.classList.remove('on')};
-let editId=null,addWeekOff=0,addSel=0;
+let editId=null,addWeekOff=0,addSel=0,newDiff=1;
 function pickAddBase(){
  const v=document.querySelector('.view.on').id;
  if(v==='vMonth'&&mSel){
@@ -677,7 +714,7 @@ function setEditUI(on){
 function openEdit(h){
  editId=h.id;setEditUI(true);
  $('name').value=h.name;$('details').value=h.details||'';
- newCat=h.cat||'أخرى';
+ newCat=h.cat||'أخرى';newDiff=h.diff||1;
  $('time').value=h.time||'';$('timeEnd').value=h.timeEnd||'';
  $('alOn').checked=!!h.alarm;$('tone').value=h.tone||'bell';
  syncAlUI();paintAdd();
@@ -687,14 +724,14 @@ function applyEdit(n){
  const h=habits.find(x=>x.id===editId);
  if(!h)return;
  h.name=n;h.details=$('details').value.trim();h.time=$('time').value;h.timeEnd=$('timeEnd').value;
- h.cat=newCat;h.alarm=alFlag();h.tone=$('tone').value;h.u=Date.now();
+ h.cat=newCat;h.diff=newDiff;h.alarm=alFlag();h.tone=$('tone').value;h.u=Date.now();
 }
 $('save').onclick=()=>{
  const n=$('name').value.trim();
  if(!n){$('name').focus();return}
  if(!editId&&!newDays.size){alert('اختار يوم واحد على الأقل');return}
  if($('time').value&&$('timeEnd').value&&$('timeEnd').value<=$('time').value){alert('وقت النهاية لازم يكون بعد وقت البداية');return}
- if(editId)applyEdit(n);else habits.push({id:Date.now(),name:n,dates:[...newDays].map(wd=>fmt(addDays(weekStart(addWeekOff),ORD.indexOf(wd)))).sort(),time:$('time').value,timeEnd:$('timeEnd').value,cat:newCat,created:todayKey(),log:{},lu:{},u:Date.now(),details:$('details').value.trim(),alarm:alFlag(),tone:$('tone').value});
+ if(editId)applyEdit(n);else habits.push({id:Date.now(),name:n,dates:[...newDays].map(wd=>fmt(addDays(weekStart(addWeekOff),ORD.indexOf(wd)))).sort(),time:$('time').value,timeEnd:$('timeEnd').value,cat:newCat,created:todayKey(),log:{},lu:{},u:Date.now(),details:$('details').value.trim(),diff:newDiff,alarm:alFlag(),tone:$('tone').value});
  editId=null;save();$('addM').classList.remove('on');renderWeek(true);header();
 };
 $('name').onkeydown=e=>{if(e.key==='Enter')$('save').click()};
@@ -722,6 +759,7 @@ function paintHab(){
  const R=[[7,'أسبوع'],[30,'شهر'],[90,'3 شهور'],[365,'سنة']];
  const s=habStats(h,curRange);
  let html='<h3>'+c[1]+' '+esc(h.name)+'</h3><p style="color:var(--muted);font-size:13px">'+schedTxt(h)+(h.time?' — 🕒 '+tr(h):'')+'</p>';
+ html+=strBar(h.name);
  html+='<div class="rng" style="margin-top:14px">';
  R.forEach(r=>html+='<span class="o'+(r[0]===curRange?' on':'')+'" data-r="'+r[0]+'">آخر '+r[1]+'</span>');
  html+='</div>';
@@ -753,6 +791,218 @@ $('search').oninput=()=>{
   box.appendChild(el);
  });
 };
+
+/* ===== الحماس والمكافآت ===== */
+const BADGES=[
+ {id:'d1',i:'🌱',n:'أول عادة',t:s=>s.done>=1},
+ {id:'d10',i:'💪',n:'10 عادات',t:s=>s.done>=10},
+ {id:'d50',i:'🔥',n:'50 عادة',t:s=>s.done>=50},
+ {id:'d100',i:'⭐',n:'100 عادة',t:s=>s.done>=100},
+ {id:'d500',i:'👑',n:'500 عادة',t:s=>s.done>=500},
+ {id:'p1',i:'🎯',n:'أول يوم مثالي',t:s=>s.perfect>=1},
+ {id:'p10',i:'🏅',n:'10 أيام مثالية',t:s=>s.perfect>=10},
+ {id:'p30',i:'🏆',n:'30 يوم مثالي',t:s=>s.perfect>=30},
+ {id:'s3',i:'⚡',n:'3 أيام متتالية',t:s=>s.best>=3},
+ {id:'s7',i:'🌟',n:'أسبوع متتالي',t:s=>s.best>=7},
+ {id:'s30',i:'🚀',n:'شهر متتالي',t:s=>s.best>=30},
+ {id:'s100',i:'💎',n:'100 يوم متتالي',t:s=>s.best>=100}
+];
+function allStats(){
+ let done=0;
+ habits.forEach(h=>Object.values(h.log).forEach(v=>{if(v==='done')done++}));
+ let perfect=0,best=0,cur=0;
+ const today=sod(new Date());
+ for(let i=399;i>=0;i--){
+  const info=dayInfo(addDays(today,-i));
+  if(info.pct===null)continue;
+  if(info.pct===100){perfect++;cur++;best=Math.max(best,cur)}
+  else if(X.fz[info.key]){}
+  else if(i===0){}
+  else cur=0;
+ }
+ return{done:done,perfect:perfect,best:best};
+}
+function earnedBadges(){const s=allStats();return BADGES.filter(b=>b.t(s)).map(b=>b.id)}
+function checkBadges(){
+ if(!UID)return [];
+ const k='ms7bdg_'+UID;
+ const now=earnedBadges();
+ let old=null;
+ try{old=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+ localStorage.setItem(k,JSON.stringify(now));
+ if(!old)return [];
+ return BADGES.filter(b=>now.includes(b.id)&&!old.includes(b.id));
+}
+function coinValue(h){return h.diff||1}
+function coinBalance(){
+ let earned=0;
+ habits.forEach(h=>Object.values(h.log).forEach(v=>{if(v==='done')earned+=coinValue(h)}));
+ let spent=0;
+ Object.values(X.rd).forEach(r=>{spent+=r.c||0});
+ return earned-spent;
+}
+function freezeAvail(){return Math.floor(allStats().perfect/7)-Object.keys(X.fz).length}
+function addFreezeUI(info){
+ if(!info.total)return;
+ const wrap=$('sum').lastElementChild;
+ if(!wrap)return;
+ if(X.fz[info.key]){
+  wrap.insertAdjacentHTML('beforeend','<p style="color:var(--p3);margin-top:6px">❄️ اليوم ده متجمد وسلسلتك محمية</p>');
+  return;
+ }
+ if(info.pct<100&&info.key<=todayKey()){
+  const av=freezeAvail();
+  if(av>0){
+   wrap.insertAdjacentHTML('beforeend','<button class="fzb" id="fzBtn">❄️ جمّد اليوم ده ('+av+' متاح)</button>');
+   $('fzBtn').onclick=()=>{
+    if(confirm('تجمّد اليوم ده عشان سلسلتك متتقطعش؟')){X.fz[info.key]=Date.now();save();renderWeek(false);header();toast('❄️ اتجمد اليوم')}
+   };
+  }
+ }
+}
+function strengthOf(name){
+ const k=name.trim().toLowerCase();
+ const grp=habits.filter(h=>h.name.trim().toLowerCase()===k);
+ if(!grp.length)return 0;
+ const today=sod(new Date()),tk=todayKey();
+ let s=0;
+ for(let i=150;i>=0;i--){
+  const d=addDays(today,-i),key=fmt(d);
+  grp.forEach(h=>{
+   if(!occurs(h,d))return;
+   const st=h.log[key];
+   if(key===tk&&st!=='done')return;
+   s=s*0.93+(st==='done'?7:0);
+  });
+ }
+ return Math.round(Math.min(100,s));
+}
+function strBar(name){
+ const p=strengthOf(name);
+ const lab=p<30?'💤 ضعيفة':p<60?'🌱 بتتكوّن':p<85?'💪 قوية':'🏆 راسخة';
+ const col=p<30?'var(--red)':p<60?'#ffb347':p<85?'var(--p3)':'var(--green)';
+ return '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>قوة العادة</span><b style="color:'+col+'">'+lab+' '+p+'%</b></div><div class="str"><div style="width:'+p+'%;background:'+col+'"></div></div></div>';
+}
+function renderWSum(ws){
+ const box=$('wsum');
+ if(!box)return;
+ const days=[];
+ for(let p=0;p<7;p++){const d=addDays(ws,p);days.push({d:d,info:dayInfo(d)})}
+ const act=days.filter(x=>x.info.pct!==null);
+ if(!act.length){box.innerHTML='';return}
+ const avg=Math.round(act.reduce((s,x)=>s+x.info.pct,0)/act.length);
+ const pws=addDays(ws,-7);
+ let ps=0,pn=0;
+ for(let p=0;p<7;p++){const i=dayInfo(addDays(pws,p));if(i.pct!==null){ps+=i.pct;pn++}}
+ const prev=pn?Math.round(ps/pn):null;
+ const best=act.slice().sort((a,b)=>b.info.pct-a.info.pct)[0];
+ const by={};
+ days.forEach(x=>x.info.list.forEach(h=>{
+  const k=h.name.trim().toLowerCase();
+  if(!by[k])by[k]={n:h.name,t:0,d:0};
+  by[k].t++;
+  if(h.log[x.info.key]==='done')by[k].d++;
+ }));
+ const arr=Object.values(by).map(x=>({n:x.n,p:Math.round(x.d/x.t*100)})).sort((a,b)=>a.p-b.p);
+ const perfect=act.filter(x=>x.info.pct===100).length;
+ let html='<div class="wsc"><h3>📊 ملخص الأسبوع</h3>';
+ html+='<p>نسبة إنجازك: <b style="color:'+colorFor(avg)+'">'+avg+'%</b>';
+ if(prev!==null){
+  const df=avg-prev;
+  html+=' <span style="color:'+(df>0?'var(--green)':df<0?'var(--red)':'var(--muted)')+'">'+(df>0?'▲ +'+df+'% عن الأسبوع اللي فات':df<0?'▼ '+df+'% عن الأسبوع اللي فات':'= زي الأسبوع اللي فات')+'</span>';
+ }
+ html+='</p>';
+ html+='<p>🌟 أحسن يوم: '+DAYS[best.d.getDay()]+' ('+best.info.pct+'%)</p>';
+ if(arr.length&&arr[0].p<100)html+='<p>🎯 أضعف عادة: '+esc(arr[0].n)+' ('+arr[0].p+'%)</p>';
+ html+='<p>🏅 أيام مثالية: '+perfect+' من '+act.length+'</p></div>';
+ box.innerHTML=html;
+}
+function toast(t){
+ const e=document.createElement('div');
+ e.className='toast';e.textContent=t;
+ document.body.appendChild(e);
+ setTimeout(()=>{e.style.transition='opacity .5s';e.style.opacity='0';setTimeout(()=>e.remove(),500)},3200);
+}
+function burst(){
+ const em=['🎉','✨','⭐','🎊','💜','💚'];
+ for(let i=0;i<36;i++){
+  const e=document.createElement('div');
+  e.className='conf';e.textContent=em[i%em.length];
+  e.style.left=(Math.random()*100)+'vw';
+  e.style.animationDelay=(Math.random()*0.6)+'s';
+  e.style.fontSize=(16+Math.random()*18)+'px';
+  document.body.appendChild(e);
+  setTimeout(()=>e.remove(),3400);
+ }
+}
+function afterDone(h,key){
+ const p=key.split('-').map(Number);
+ const info=dayInfo(new Date(p[0],p[1]-1,p[2]));
+ const msgs=['+'+coinValue(h)+' ⭐'];
+ if(info.total&&info.pct===100){burst();msgs.push('🎉 يوم مثالي!')}
+ checkBadges().forEach(b=>msgs.push(b.i+' شارة: '+b.n));
+ toast(msgs.join(' • '));
+}
+function rwList(){
+ return Object.keys(X.rw).map(id=>({id:id,n:X.rw[id].n,c:X.rw[id].c,del:X.rw[id].del})).filter(r=>!r.del).sort((a,b)=>a.c-b.c);
+}
+function buyRw(id){
+ const r=X.rw[id];
+ if(!r||r.del)return;
+ if(coinBalance()<r.c){toast('رصيدك مش كفاية لسه 💪');return}
+ if(!confirm('تصرف '+r.c+' نقطة على: '+r.n+'؟'))return;
+ X.rd['b'+Date.now()]={r:id,n:r.n,c:r.c,d:todayKey(),t:Date.now()};
+ save();header();burst();toast('🎁 استمتع بـ '+r.n);openRewards();
+}
+function openRewards(){
+ const bal=coinBalance();
+ let html='<h3>🎁 مكافآتي</h3><p style="color:var(--muted);font-size:13px;margin-top:6px">رصيدك: <b style="color:var(--green);font-size:24px">'+Math.max(0,bal)+'</b> ⭐ — كل عادة بتخلصها بتكسبك نقط حسب صعوبتها، وتصرفها على مكافآت من اختيارك.</p>';
+ const L=rwList();
+ if(!L.length)html+='<p style="color:var(--muted);text-align:center;padding:16px 0">ضيف أول مكافأة ليك تحت 👇</p>';
+ L.forEach(r=>{
+  html+='<div class="rwr"><span class="n">'+esc(r.n)+'<br><small style="color:var(--muted)">'+r.c+' ⭐</small></span><button class="btn'+(bal>=r.c?'':' dis')+'" data-buy="'+r.id+'">اشتري</button><button class="x" data-del="'+r.id+'">🗑</button></div>';
+ });
+ html+='<label style="display:block;font-size:13px;color:var(--muted);margin:18px 0 8px">مكافأة جديدة</label>';
+ html+='<input class="inp" id="rwN" placeholder="اسم المكافأة... مثلًا: فيلم أو قهوة بره" autocomplete="off">';
+ html+='<input class="inp" id="rwC" type="number" min="1" placeholder="تكلفتها بالنقط" style="margin-top:8px">';
+ html+='<button class="btn" id="rwAdd" style="margin-top:12px">إضافة المكافأة</button>';
+ const rd=Object.values(X.rd).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,5);
+ if(rd.length){
+  html+='<label style="display:block;font-size:13px;color:var(--muted);margin:18px 0 4px">آخر اللي اشتريته</label>';
+  rd.forEach(r=>{html+='<div class="item"><span>✅</span><span style="flex:1">'+esc(r.n)+'</span><span style="color:var(--muted);font-size:12px">'+r.d+'</span></div>'});
+ }
+ html+='<button class="btn g" id="rwClose">تمام</button>';
+ $('rwBox').innerHTML=html;
+ $('rwM').classList.add('on');
+ $('rwBox').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyRw(b.dataset.buy));
+ $('rwBox').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+  if(confirm('تمسح المكافأة دي؟')){X.rw[b.dataset.del]={...X.rw[b.dataset.del],del:1,u:Date.now()};save();openRewards()}
+ });
+ $('rwAdd').onclick=()=>{
+  const n=$('rwN').value.trim(),c=parseInt($('rwC').value,10);
+  if(!n||!c||c<1){toast('اكتب اسم المكافأة وتكلفتها');return}
+  X.rw['r'+Date.now()]={n:n,c:c,u:Date.now()};
+  save();openRewards();
+ };
+ $('rwClose').onclick=()=>$('rwM').classList.remove('on');
+}
+function openAch(){
+ const s=allStats(),got=earnedBadges();
+ let html='<h3>🏆 إنجازاتك</h3>';
+ html+='<div class="sts" style="margin-top:12px"><div class="stc"><b style="color:#ffb347">'+dayStreak()+'</b><small>سلسلتك الحالية</small></div><div class="stc"><b style="color:var(--p3)">'+s.best+'</b><small>أطول سلسلة</small></div><div class="stc"><b style="color:var(--green)">'+s.perfect+'</b><small>أيام مثالية</small></div></div>';
+ html+='<p style="font-size:13px;color:var(--muted)">❄️ أيام التجميد المتاحة: <b>'+Math.max(0,freezeAvail())+'</b> — بتكسب واحد كل 7 أيام مثالية، وتستخدمه من شاشة اليوم عشان سلسلتك متتقطعش.</p>';
+ html+='<div class="bdg">'+BADGES.map(b=>'<div class="bd'+(got.includes(b.id)?'':' off')+'"><i>'+b.i+'</i>'+b.n+'</div>').join('')+'</div>';
+ html+='<button class="btn g" id="achClose">تمام</button>';
+ $('achBox').innerHTML=html;
+ $('achM').classList.add('on');
+ $('achClose').onclick=()=>$('achM').classList.remove('on');
+}
+$('points').parentElement.style.cursor='pointer';
+$('points').parentElement.onclick=openRewards;
+$('bestStreak').parentElement.style.cursor='pointer';
+$('bestStreak').parentElement.onclick=openAch;
+$('rwM').onclick=e=>{if(e.target.id==='rwM')e.target.classList.remove('on')};
+$('achM').onclick=e=>{if(e.target.id==='achM')e.target.classList.remove('on')};
 
 /* ===== المنبه ===== */
 let audioCtx=null,ringTimer=null,ringEl=null;
@@ -877,6 +1127,7 @@ function mergeAll(L,R){
  return{h:out,t};
 }
 function rerender(){
+ checkBadges();
  const v=document.querySelector('.view.on').id;
  if(v==='vWeek')renderWeek(false);else if(v==='vMonth')renderMonth();else if(v==='vYear')renderYear();else renderStats();
  header();
@@ -893,14 +1144,14 @@ async function sync(){
   Object.values(rem.h||{}).forEach(h=>{norm(h);R.h[h.id]=h});
   const L={h:{},t:tomb};
   habits.forEach(h=>{norm(h);L.h[h.id]=h});
-  const before=JSON.stringify(habits)+JSON.stringify(tomb);
-  const M=mergeAll(L,R);
-  habits=Object.values(M.h);tomb=M.t;
-  localStorage.setItem(LS,JSON.stringify({h:habits,t:tomb}));
-  const w=await fetch(DB,{method:'PUT',body:JSON.stringify({h:M.h,t:M.t})});
+  const before=JSON.stringify(habits)+JSON.stringify(tomb)+JSON.stringify(X);
+  const M=mergeAll(L,R);M.x=mergeX(X,rem.x);
+  habits=Object.values(M.h);tomb=M.t;X=M.x;
+  localStorage.setItem(LS,JSON.stringify({h:habits,t:tomb,x:X}));
+  const w=await fetch(DB,{method:'PUT',body:JSON.stringify({h:M.h,t:M.t,x:M.x})});
   if(!w.ok)throw new Error('write');
   setStatus('ok');
-  if(JSON.stringify(habits)+JSON.stringify(tomb)!==before)rerender();
+  if(JSON.stringify(habits)+JSON.stringify(tomb)+JSON.stringify(X)!==before)rerender();
  }catch(e){setStatus('off')}
  syncing=false;
  if(again){again=false;setTimeout(sync,300)}
@@ -928,7 +1179,7 @@ function startApp(uid,u){
  if(started&&UID===uid)return;
  started=true;
  loadFor(uid);
- localStorage.setItem('ms7uid',uid);
+ localStorage.setItem('ms7uid',uid);checkBadges();
  $('login').classList.remove('on');
  const w=$('who');
  if(u){
