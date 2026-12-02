@@ -239,6 +239,7 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <div class="sug" id="sug"></div>
 <div class="wnav"><button class="ib" id="prevW">▶</button><b id="weekLabel"></b><button class="ib" id="nextW">◀</button></div>
 <div class="strip" id="strip"></div>
+<button class="fzb" id="copyW" style="margin:0 0 14px">📋 انسخ عادات الأسبوع ده للأسبوع اللي بعده</button>
 <div class="sum" id="sum"></div>
 <div class="list" id="list"></div>
 <div id="wsum"></div>
@@ -368,7 +369,7 @@ function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 function weekStart(off=0){const d=sod(new Date());d.setDate(d.getDate()-((d.getDay()+1)%7)+off*7);return d}
 const ORD=[6,0,1,2,3,4,5];
 function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
-function tr(h){return h.time?(h.timeEnd?h.time+' ← '+h.timeEnd:h.time):''}
+function tr(h){return h.time?(h.timeEnd?h.time+' ← '+h.timeEnd+(h.timeEnd<=h.time?' (اليوم التالي)':''):h.time):''}
 const todayKey=()=>fmt(new Date());
 
 function occurs(h,date){
@@ -684,7 +685,7 @@ $('allD').onclick=()=>{newDays=new Set([0,1,2,3,4,5,6]);paintAdd()};
 $('workD').onclick=()=>{newDays=new Set([6,0,1,2,3,4]);paintAdd()};
 $('noD').onclick=()=>{newDays=new Set();paintAdd()};
 $('time').onchange=()=>{
- if($('time').value&&(!$('timeEnd').value||$('timeEnd').value<=$('time').value)){
+ if($('time').value&&!$('timeEnd').value){
   const[h,m]=$('time').value.split(':').map(Number);
   const e=new Date(2000,0,1,h+1,m);
   $('timeEnd').value=String(e.getHours()).padStart(2,'0')+':'+String(e.getMinutes()).padStart(2,'0');
@@ -730,7 +731,7 @@ $('save').onclick=()=>{
  const n=$('name').value.trim();
  if(!n){$('name').focus();return}
  if(!editId&&!newDays.size){alert('اختار يوم واحد على الأقل');return}
- if($('time').value&&$('timeEnd').value&&$('timeEnd').value<=$('time').value){alert('وقت النهاية لازم يكون بعد وقت البداية');return}
+ /* النهاية بعد منتصف الليل مسموحة */
  if(editId)applyEdit(n);else habits.push({id:Date.now(),name:n,dates:[...newDays].map(wd=>fmt(addDays(weekStart(addWeekOff),ORD.indexOf(wd)))).sort(),time:$('time').value,timeEnd:$('timeEnd').value,cat:newCat,created:todayKey(),log:{},lu:{},u:Date.now(),details:$('details').value.trim(),diff:newDiff,alarm:alFlag(),tone:$('tone').value});
  editId=null;save();$('addM').classList.remove('on');renderWeek(true);header();
 };
@@ -793,6 +794,34 @@ $('search').oninput=()=>{
 };
 
 /* ===== الحماس والمكافآت ===== */
+function copyWeek(){
+ const ws=weekStart(weekOffset),sk=fmt(ws),ek=fmt(addDays(ws,6));
+ const fresh=[];
+ let made=0,skipped=0;
+ habits.forEach(h=>{
+  if(!h.dates)return;
+  const inWeek=h.dates.filter(k=>k>=sk&&k<=ek);
+  if(!inWeek.length)return;
+  const nd=[];
+  inWeek.forEach(k=>{
+   const p=k.split('-').map(Number);
+   const d=addDays(new Date(p[0],p[1]-1,p[2]),7);
+   const dup=habits.concat(fresh).some(x=>x.name===h.name&&(x.time||'')===(h.time||'')&&occurs(x,d));
+   if(dup)skipped++;else nd.push(fmt(d));
+  });
+  if(!nd.length)return;
+  fresh.push({id:Date.now()+fresh.length,name:h.name,dates:nd.sort(),time:h.time||'',timeEnd:h.timeEnd||'',cat:h.cat,created:todayKey(),log:{},lu:{},u:Date.now(),details:h.details||'',diff:h.diff||1,alarm:!!h.alarm,tone:h.tone||'bell'});
+  made+=nd.length;
+ });
+ if(!made){toast(skipped?'الأسبوع اللي بعده فيه نفس العادات بالفعل':'مفيش عادات في الأسبوع ده تتنقل');return}
+ if(!confirm('تنسخ '+made+' مهمة للأسبوع اللي بعده؟ تقدر تمسح أو تعدل أي واحدة بعدها.'))return;
+ fresh.forEach(h=>habits.push(h));
+ save();
+ weekOffset++;dir='R';
+ renderWeek(true);header();
+ toast('📋 اتنسخ '+made+' مهمة للأسبوع اللي بعده');
+}
+$('copyW').onclick=copyWeek;
 const BADGES=[
  {id:'d1',i:'🌱',n:'أول عادة',t:s=>s.done>=1},
  {id:'d10',i:'💪',n:'10 عادات',t:s=>s.done>=10},
