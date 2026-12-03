@@ -344,7 +344,7 @@ function norm(h){
  h.u=h.u||0;return h;
 }
 habits.forEach(h=>{if(h.day!==undefined&&!h.days){h.days=[h.day];delete h.day}norm(h);if(!h.u)h.u=Date.now()});
-function save(){localStorage.setItem(LS,JSON.stringify({h:habits,t:tomb,x:X}));pushSoon()}
+function save(){localStorage.setItem(LS,JSON.stringify({h:habits,t:tomb,x:X}));pushSoon();schedSoon()}
 function setLog(h,k,v){h.log[k]=v;h.lu[k]=Date.now()}
 function delHab(h){habits=habits.filter(x=>x.id!==h.id);tomb[h.id]=Date.now()}
 function normX(x){x=x||{};return{fz:x.fz||{},rw:x.rw||{},rd:x.rd||{}}}
@@ -1033,6 +1033,50 @@ $('bestStreak').parentElement.onclick=openAch;
 $('rwM').onclick=e=>{if(e.target.id==='rwM')e.target.classList.remove('on')};
 $('achM').onclick=e=>{if(e.target.id==='achM')e.target.classList.remove('on')};
 
+/* ===== تطبيق أندرويد الأصلي (منبه حقيقي) ===== */
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const LN=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.LocalNotifications:null;
+const FA=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.FirebaseAuthentication:null;
+let schT=null;
+function schedSoon(){clearTimeout(schT);schT=setTimeout(scheduleNative,1500)}
+function notifId(hid,key){
+ const s=hid+'|'+key;let n=7;
+ for(let i=0;i<s.length;i++){n=(n*31+s.charCodeAt(i))|0}
+ return Math.abs(n)%2147480000+1;
+}
+async function scheduleNative(){
+ if(!NATIVE||!LN)return;
+ try{
+  let p=await LN.checkPermissions();
+  if(p.display!=='granted')p=await LN.requestPermissions();
+  if(p.display!=='granted')return;
+  try{
+   const ex=await LN.checkExactNotificationSetting();
+   if(ex.exact_alarm!=='granted'&&!localStorage.getItem('ms7exact')){
+    localStorage.setItem('ms7exact','1');
+    toast('اسمح بـ المنبهات والتذكيرات عشان المنبه يرن في ميعاده بالظبط');
+    await LN.changeExactNotificationSetting();
+   }
+  }catch(e){}
+  await LN.createChannel({id:'ms7-alarm',name:'منبهات MS7',description:'منبهات العادات',importance:5,visibility:1,sound:'ms7_alarm.wav',vibration:true,lights:true});
+  const pend=await LN.getPending();
+  if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications});
+  const list=[],now=new Date(),today=sod(now);
+  for(let i=0;i<30;i++){
+   const d=addDays(today,i),key=fmt(d);
+   habits.forEach(h=>{
+    if(!h.alarm||!h.time||!occurs(h,d)||h.log[key]==='done')return;
+    const hm=h.time.split(':').map(Number);
+    const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hm[0],hm[1],0);
+    if(at<=now)return;
+    list.push({id:notifId(h.id,key),title:'⏰ '+h.name,body:(h.details?h.details+' — ':'')+'حان وقت العادة',channelId:'ms7-alarm',sound:'ms7_alarm.wav',schedule:{at:at,allowWhileIdle:true}});
+   });
+  }
+  list.sort((a,b)=>a.schedule.at-b.schedule.at);
+  if(list.length)await LN.schedule({notifications:list.slice(0,400)});
+ }catch(e){toast('تعذر جدولة المنبه: '+(e.message||e))}
+}
+
 /* ===== المنبه ===== */
 let audioCtx=null,ringTimer=null,ringEl=null;
 function alFlag(){return $('alOn').checked && !!$('time').value}
@@ -1106,6 +1150,7 @@ $('toneFile').onchange=e=>{
 };
 let lastFire='';
 function checkAlarms(){
+ if(NATIVE)return;
  const now=new Date(),key=fmt(now),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
  habits.forEach(h=>{
   if(!h.alarm||!h.time||h.time!==hm)return;
@@ -1156,7 +1201,7 @@ function mergeAll(L,R){
  return{h:out,t};
 }
 function rerender(){
- checkBadges();
+ checkBadges();schedSoon();
  const v=document.querySelector('.view.on').id;
  if(v==='vWeek')renderWeek(false);else if(v==='vMonth')renderMonth();else if(v==='vYear')renderYear();else renderStats();
  header();
@@ -1208,7 +1253,7 @@ function startApp(uid,u){
  if(started&&UID===uid)return;
  started=true;
  loadFor(uid);
- localStorage.setItem('ms7uid',uid);checkBadges();
+ localStorage.setItem('ms7uid',uid);checkBadges();schedSoon();
  $('login').classList.remove('on');
  const w=$('who');
  if(u){
@@ -1220,7 +1265,7 @@ function startApp(uid,u){
 }
 $('who').onclick=async()=>{
  if(!confirm('تسجيل الخروج؟ بياناتك محفوظة في حسابك وهترجع لما تدخل تاني.'))return;
- try{if(auth)await auth.signOut()}catch(e){}
+ try{if(auth)await auth.signOut();if(NATIVE&&FA)await FA.signOut()}catch(e){}
  localStorage.removeItem('ms7uid');
  location.reload();
 };
@@ -1228,7 +1273,14 @@ $('loginBtn').onclick=async()=>{
  $('loginErr').textContent='';
  if(!auth){$('loginErr').textContent='محتاج إنترنت عشان تسجل الدخول';return}
  const p=new firebase.auth.GoogleAuthProvider();
- try{await auth.signInWithPopup(p)}
+ try{
+  if(NATIVE&&FA){
+   const r=await FA.signInWithGoogle();
+   const tk=r&&r.credential&&r.credential.idToken;
+   if(!tk)throw new Error('no-token');
+   await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tk));
+  }else await auth.signInWithPopup(p);
+ }
  catch(e){
   if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){
    try{await auth.signInWithRedirect(p);return}catch(e2){e=e2}
