@@ -186,6 +186,11 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 #ring .bell{font-size:64px;display:inline-block;animation:wiggle .5s infinite}
 #ring h2{margin:10px 0 4px}
 #ring p{color:var(--muted);margin-bottom:6px}
+@keyframes ringglow{from{box-shadow:0 0 18px #ff5cc855}to{box-shadow:0 0 55px #ff5cc8cc}}
+#ring .box{animation:ringglow 1.1s ease-in-out infinite alternate;padding:34px 24px}
+#ring .btn{width:82%;max-width:290px;margin:20px auto 0;display:block;padding:18px;font-size:21px;border-radius:20px;box-shadow:0 10px 30px #7c5cff88}
+#ring .btn.g{width:64%;max-width:230px;padding:12px;font-size:15px;margin-top:12px;box-shadow:none}
+#ring .det{background:var(--bg);border-radius:14px;padding:10px 14px;margin:10px 0 0;font-size:14px;color:var(--text);white-space:pre-wrap}
 .who{display:flex;align-items:center;gap:8px}
 .who img{width:32px;height:32px;border-radius:50%}
 #login{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:300;padding:24px;text-align:center}
@@ -297,7 +302,8 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <button class="btn g" id="cancel">إلغاء</button>
 </div></div>
 
-<div id="ring"><div class="box"><div class="bell">⏰</div><h2 id="ringT"></h2><p id="ringS"></p><button class="btn" id="ringStop">تمام، إيقاف المنبه</button></div></div>
+<div id="ring"><div class="box"><div class="bell">⏰</div><h2 id="ringT"></h2><p id="ringS"></p><div class="det" id="ringD" style="display:none"></div><button class="btn" id="ringStop">▶ بدء المنبه</button>
+<button class="btn g" id="ringSnooze" style="display:none"></button></div></div>
 
 <div id="login"><h1>MS7</h1><p>سجّل دخولك بحساب جوجل عشان عاداتك تبقى ليك لوحدك وتظهر على كل أجهزتك.</p><button class="btn" id="loginBtn">🔐 الدخول بحساب جوجل</button><p id="loginErr" style="margin-top:16px;color:var(--red)"></p></div>
 
@@ -455,7 +461,7 @@ function renderWeek(anim){
   el.innerHTML='<div class="ico">'+c[1]+'</div><div class="inf"><div class="nm">'+esc(h.name)+'</div><div class="meta">'+(h.time?'<span>🕒 '+tr(h)+'</span>':'')+'<span class="tg">'+h.cat+'</span>'+(s?'<span>🔥 '+s+' أسبوع</span>':'')+'<span>💪 '+strengthOf(h.name)+'%</span>'+'</div>'+(h.details?'<div class="dt">'+esc(h.details)+'</div>':'')+'</div><button class="chk '+(st||'')+'">'+(st==='missed'?'✕':'✓')+'</button><button class="ed" title="تعديل">✏️</button><button class="x" title="حذف">🗑</button>';
   el.querySelector('.chk').onclick=()=>{
    const cur=h.log[key];
-   setLog(h,key,!cur?'done':cur==='done'?'missed':'');if(!cur)setTimeout(()=>afterDone(h,key),60);
+   setLog(h,key,cur==='done'?'':'done');if(cur!=='done')setTimeout(()=>afterDone(h,key),60);
    save();renderWeek(false);header();
   };
   el.querySelector('.x').onclick=()=>{
@@ -1037,12 +1043,83 @@ $('achM').onclick=e=>{if(e.target.id==='achM')e.target.classList.remove('on')};
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const LN=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.LocalNotifications:null;
 const FA=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.FirebaseAuthentication:null;
+const MA=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.MS7Alarm:null;
 let schT=null;
 function schedSoon(){clearTimeout(schT);schT=setTimeout(scheduleNative,1500)}
 function notifId(hid,key){
  const s=hid+'|'+key;let n=7;
  for(let i=0;i<s.length;i++){n=(n*31+s.charCodeAt(i))|0}
  return Math.abs(n)%2147480000+1;
+}
+let curRing=null;
+function hhmm(ms){const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function setSnoozeBtn(r){
+ const b=$('ringSnooze');
+ if(false){b.style.display='block'}
+ else b.style.display='none';
+}
+function showNativeRing(r){
+ $('ringT').textContent=r.title||'MS7';
+ $('ringS').textContent=r.snoozed?('⏰ المنبه مؤجل — هيرن تاني '+hhmm(r.at)):('⏰ حان وقت العادة'+(r.time?' — '+r.time:''));
+ const d=$('ringD');
+ if(r.body){d.textContent=r.body;d.style.display='block'}else d.style.display='none';
+ setSnoozeBtn(r);
+ $('ring').classList.add('on');
+}
+async function pollRing(){
+ if(!MA)return;
+ try{
+  const r=await MA.getRinging();
+  if(r&&r.ringing){
+   if(!curRing||curRing.id!==r.id){curRing=r;showNativeRing(r)}
+   else if(curRing.snoozed!==r.snoozed||curRing.at!==r.at){curRing=r;showNativeRing(r)}
+  }else if(curRing){curRing=null;$('ring').classList.remove('on')}
+ }catch(e){}
+}
+async function nativeStart(){
+ if(!curRing)return;
+ const r=curRing;curRing=null;
+ try{await MA.stop({id:r.id})}catch(e){}
+ $('ring').classList.remove('on');
+ try{
+  const p=r.key.split('-').map(Number);
+  const t=sod(new Date(p[0],p[1]-1,p[2]));
+  weekOffset=Math.round((addDays(t,-ORD.indexOf(t.getDay()))-weekStart(0))/(7*86400000));
+  selDay=t.getDay();
+  goTo('vWeek');
+ }catch(e){}
+}
+async function nativeSnooze(){
+ if(!curRing)return;
+ const r=curRing;
+ try{
+  const res=await MA.snooze({id:r.id});
+  curRing=null;$('ring').classList.remove('on');
+  toast('⏰ هيرن تاني بعد 5 دقايق — باقي '+res.left+' تأجيل');
+ }catch(e){toast('مفيش تأجيلات متبقية')}
+}
+async function scheduleViaMA(){
+ try{
+  if(LN){const pend=await LN.getPending();if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications})}
+ }catch(e){}
+ const list=[],now=new Date(),today=sod(now);
+ for(let i=0;i<30;i++){
+  const d=addDays(today,i),key=fmt(d);
+  habits.forEach(h=>{
+   if(!h.alarm||!h.time||!occurs(h,d)||h.log[key]==='done')return;
+   const hm=h.time.split(':').map(Number);
+   const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hm[0],hm[1],0);
+   if(at<=now)return;
+   list.push({id:notifId(h.id,key),at:at.getTime(),title:h.name,body:h.details||'',hid:String(h.id),key:key,time:h.time||''});
+  });
+ }
+ list.sort((a,b)=>a.at-b.at);
+ await MA.schedule({alarms:list.slice(0,200)});
+}
+if(MA){
+ setInterval(pollRing,1500);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollRing()});
+ pollRing();
 }
 async function scheduleNative(){
  if(!NATIVE||!LN)return;
@@ -1052,12 +1129,13 @@ async function scheduleNative(){
   if(p.display!=='granted')return;
   try{
    const ex=await LN.checkExactNotificationSetting();
-   if(ex.exact_alarm!=='granted'&&!localStorage.getItem('ms7exact')){
+   if(!MA&&ex.exact_alarm!=='granted'&&!localStorage.getItem('ms7exact')){
     localStorage.setItem('ms7exact','1');
     toast('اسمح بـ المنبهات والتذكيرات عشان المنبه يرن في ميعاده بالظبط');
     await LN.changeExactNotificationSetting();
    }
   }catch(e){}
+  if(MA){await scheduleViaMA();return}
   await LN.createChannel({id:'ms7-alarm',name:'منبهات MS7',description:'منبهات العادات',importance:5,visibility:1,sound:'ms7_alarm.wav',vibration:true,lights:true});
   const pend=await LN.getPending();
   if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications});
@@ -1123,7 +1201,8 @@ function startRing(h){
   try{navigator.serviceWorker.ready.then(r=>r.showNotification('⏰ '+h.name,{body:'حان وقت العادة',tag:'ms7-'+h.id,requireInteraction:true,vibrate:[300,100,300]}))}catch(e){}
  }
 }
-$('ringStop').onclick=stopRing;
+$('ringStop').onclick=()=>{if(NATIVE&&MA)nativeStart();else stopRing()};
+$('ringSnooze').onclick=nativeSnooze;
 function syncAlUI(){
  $('snd').classList.toggle('on',$('alOn').checked);
  $('pickLbl').style.display=$('tone').value==='custom'?'inline-block':'none';
