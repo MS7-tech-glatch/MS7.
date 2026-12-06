@@ -248,6 +248,7 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <div class="sum" id="sum"></div>
 <div class="list" id="list"></div>
 <div id="wsum"></div>
+<div id="ver" style="text-align:center;color:var(--muted);font-size:11px;margin:18px 0 6px"></div>
 </div>
 
 <div class="view" id="vMonth">
@@ -375,7 +376,12 @@ function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 function weekStart(off=0){const d=sod(new Date());d.setDate(d.getDate()-((d.getDay()+1)%7)+off*7);return d}
 const ORD=[6,0,1,2,3,4,5];
 function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
-function tr(h){return h.time?(h.timeEnd?h.time+' ← '+h.timeEnd+(h.timeEnd<=h.time?' (اليوم التالي)':''):h.time):''}
+function fmt12(t){
+ if(!t)return '';
+ const p=t.split(':').map(Number),hh=p[0],mm=p[1]||0;
+ return ((hh%12)||12)+':'+String(mm).padStart(2,'0')+' '+(hh<12?'صباحًا':'مساءً');
+}
+function tr(h){return h.time?(h.timeEnd?fmt12(h.time)+' ← '+fmt12(h.timeEnd)+(h.timeEnd<=h.time?' (اليوم التالي)':''):fmt12(h.time)):''}
 const todayKey=()=>fmt(new Date());
 
 function occurs(h,date){
@@ -1044,6 +1050,7 @@ const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capa
 const LN=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.LocalNotifications:null;
 const FA=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.FirebaseAuthentication:null;
 const MA=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.MS7Alarm:null;
+try{$('ver').textContent='MS7 • نسخة 12-ساعة 2026-12-05'+(NATIVE?' • تطبيق':' • ويب')}catch(e){}
 let schT=null;
 function schedSoon(){clearTimeout(schT);schT=setTimeout(scheduleNative,1500)}
 function notifId(hid,key){
@@ -1052,7 +1059,7 @@ function notifId(hid,key){
  return Math.abs(n)%2147480000+1;
 }
 let curRing=null;
-function hhmm(ms){const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function hhmm(ms){const d=new Date(ms);return fmt12(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}
 function setSnoozeBtn(r){
  const b=$('ringSnooze');
  if(false){b.style.display='block'}
@@ -1060,7 +1067,7 @@ function setSnoozeBtn(r){
 }
 function showNativeRing(r){
  $('ringT').textContent=r.title||'MS7';
- $('ringS').textContent=r.snoozed?('⏰ المنبه مؤجل — هيرن تاني '+hhmm(r.at)):('⏰ حان وقت العادة'+(r.time?' — '+r.time:''));
+ $('ringS').textContent=r.snoozed?('⏰ المنبه مؤجل — هيرن تاني '+hhmm(r.at)):('⏰ حان وقت العادة'+(r.time?' — '+fmt12(r.time):''));
  const d=$('ringD');
  if(r.body){d.textContent=r.body;d.style.display='block'}else d.style.display='none';
  setSnoozeBtn(r);
