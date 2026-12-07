@@ -145,6 +145,16 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 .tr{display:flex;gap:10px}.tr>div{flex:1}
 .ed{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:6px;transition:all .2s}
 .ed:hover{color:var(--p3);transform:scale(1.2)}
+.dlbar{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#2a2160,#4a1f66);border:1px solid #5b3fb5;border-radius:16px;padding:10px 12px;margin:8px 0 14px;font-size:13px;animation:up .5s}
+.dlbar span{flex:1;line-height:1.5}
+.dlbtn{background:linear-gradient(90deg,var(--p1),var(--p2));color:#fff;text-decoration:none;font-weight:bold;padding:9px 16px;border-radius:12px;white-space:nowrap}
+#dlPill{background:linear-gradient(90deg,#3a2a8c,#7a2a8c);border-color:#7c5cff;font-size:13px}
+.dlbar button{background:none;border:none;color:var(--muted);font-size:20px;padding:0 4px;cursor:pointer;box-shadow:none}
+#welcome{position:fixed;inset:0;z-index:400;background:radial-gradient(circle at 50% 35%,#1b1f4a,#0a0c1c 70%);display:none;align-items:center;justify-content:center;text-align:center;padding:30px;transition:opacity .5s}
+#welcome.on{display:flex}
+#welcome.off{opacity:0;pointer-events:none}
+#welcome .wlogo{font-size:72px;font-weight:900;letter-spacing:8px;background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3),var(--p1));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+#welcome .wq{margin-top:28px;font-size:19px;line-height:1.9;color:#dfe2ff;max-width:340px;animation:up .8s}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 @keyframes tin{from{opacity:0;top:0}to{opacity:1;top:18px}}
 .conf{position:fixed;top:-30px;z-index:400;pointer-events:none;animation:fall 2.4s ease-in forwards}
@@ -229,12 +239,14 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 </head>
 <body>
 <div class="app">
+<!-- زرار تحميل التطبيق ثابت في أعلى الصفحة جنب الحساب -->
 <header>
 <h1>MS7</h1>
 <div class="chips">
 <div class="pill"><span class="flame">🔥</span><span id="bestStreak">0</span></div>
 <div class="pill">⭐ <span id="points">0</span></div>
 <div class="pill" id="syn" style="cursor:pointer" title="المزامنة">☁️</div>
+<a class="pill" id="dlPill" href="MS7.apk" download style="display:none;text-decoration:none;color:var(--text);cursor:pointer">⬇ حمّل التطبيق</a>
 <div class="pill who" id="who" style="cursor:pointer;display:none" title="تسجيل الخروج"></div>
 </div>
 </header>
@@ -249,6 +261,7 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <div class="list" id="list"></div>
 <div id="wsum"></div>
 <div id="ver" style="text-align:center;color:var(--muted);font-size:11px;margin:18px 0 6px"></div>
+<div id="dlDesk" style="display:none;text-align:center;font-size:12px;margin:6px 0 14px"><a href="MS7.apk" download style="color:var(--p3)">⬇ ملف تطبيق الأندرويد APK (للمحاكي أو للتثبيت اليدوي)</a></div>
 </div>
 
 <div class="view" id="vMonth">
@@ -302,6 +315,8 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <button class="btn" id="save">إضافة العادة</button>
 <button class="btn g" id="cancel">إلغاء</button>
 </div></div>
+
+<div id="welcome"><div><div class="wlogo">MS7</div><div class="wq" id="wq"></div></div></div>
 
 <div id="ring"><div class="box"><div class="bell">⏰</div><h2 id="ringT"></h2><p id="ringS"></p><div class="det" id="ringD" style="display:none"></div><button class="btn" id="ringStop">▶ بدء المنبه</button>
 <button class="btn g" id="ringSnooze" style="display:none"></button></div></div>
@@ -1050,7 +1065,54 @@ const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capa
 const LN=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.LocalNotifications:null;
 const FA=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.FirebaseAuthentication:null;
 const MA=NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins.MS7Alarm:null;
-try{$('ver').textContent='MS7 • نسخة 12-ساعة 2026-12-05'+(NATIVE?' • تطبيق':' • ويب')}catch(e){}
+try{$('ver').textContent='MS7 • نسخة الترحيب 2026-12-06'+(NATIVE?' • تطبيق':' • ويب')}catch(e){}
+
+/* ===== الجمل التحفيزية (شاشة الترحيب) =====
+   ضيف الجمل هنا: كل جملة بين علامتي تنصيص، ويفصل بينها فاصلة.
+   بتظهر جملة مختلفة كل مرة تفتح التطبيق، ومش بتتكرر لحد ما كل الجمل تظهر،
+   وأول جملة بعد ما الدورة تخلص بتختلف عن آخر جملة ظهرت. */
+const QUOTES=[
+ // ← ضع الجمل هنا
+];
+function pickQuote(){
+ if(!QUOTES.length)return '';
+ let bag=[],last=-1;
+ try{
+  const st=JSON.parse(localStorage.getItem('ms7q')||'{}');
+  if(typeof st.last==='number')last=st.last;
+  if(st.n===QUOTES.length&&Array.isArray(st.bag))bag=st.bag;
+ }catch(e){}
+ if(!bag.length){
+  bag=QUOTES.map((x,i)=>i);
+  for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=bag[i];bag[i]=bag[j];bag[j]=t}
+  if(bag.length>1&&bag[bag.length-1]===last){const t=bag[0];bag[0]=bag[bag.length-1];bag[bag.length-1]=t}
+ }
+ const i=bag.pop();
+ try{localStorage.setItem('ms7q',JSON.stringify({n:QUOTES.length,bag:bag,last:i}))}catch(e){}
+ return QUOTES[i]||'';
+}
+function showWelcome(){
+ const w=$('welcome'),q=pickQuote();
+ $('wq').textContent=q;
+ w.classList.add('on');
+ const hide=()=>{w.classList.add('off');setTimeout(()=>w.classList.remove('on'),550)};
+ w.onclick=hide;
+ setTimeout(hide,q?3500:1500);
+}
+if(NATIVE)showWelcome();
+
+/* ===== زرار تحميل التطبيق (في الموقع بس) ===== */
+(function(){
+ const bar=$('dlPill'),desk=$('dlDesk');
+ if(!bar||NATIVE)return;
+ const standalone=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches;
+ if(standalone)return;
+ const android=/Android/i.test(navigator.userAgent||'');
+ if(android)bar.style.display='flex';
+ else if(!android&&desk)desk.style.display='block';
+ /* الزرار ثابت ومفيش إخفاء */
+})();
+/* ===== نهاية ===== */
 let schT=null;
 function schedSoon(){clearTimeout(schT);schT=setTimeout(scheduleNative,1500)}
 function notifId(hid,key){
