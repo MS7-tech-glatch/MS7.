@@ -167,6 +167,11 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 #welcome .wlogo{font-size:72px;font-weight:900;letter-spacing:8px;background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3),var(--p1));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
 #welcome .wq{margin-top:28px;font-size:19px;line-height:1.9;color:#dfe2ff;max-width:340px;animation:up .8s}
 #login .feat{list-style:none;margin:0 0 18px;padding:0;color:var(--muted);font-size:14px;line-height:2.1;max-width:340px}
+.logo{display:flex;flex-direction:column;align-items:center}
+.logo h1{line-height:1}
+.logo small{font-size:12px;font-weight:700;letter-spacing:1px;margin-top:3px;background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3),var(--p1));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+.logo.big small{font-size:20px;margin-top:6px}
+#welcome .wsub{font-size:24px;font-weight:700;letter-spacing:1px;margin-top:6px;background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3));-webkit-background-clip:text;background-clip:text;color:transparent}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 @keyframes tin{from{opacity:0;top:0}to{opacity:1;top:18px}}
 .conf{position:fixed;top:-30px;z-index:400;pointer-events:none;animation:fall 2.4s ease-in forwards}
@@ -253,12 +258,13 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <div class="app">
 <!-- زرار تحميل التطبيق ثابت في أعلى الصفحة جنب الحساب -->
 <header>
-<h1>MS7</h1>
+<div class="logo"><h1>MS7</h1><small>لتتبع العادات</small></div>
 <div class="chips">
 <div class="pill"><span class="flame">🔥</span><span id="bestStreak">0</span></div>
 <div class="pill">⭐ <span id="points">0</span></div>
 <div class="pill" id="syn" style="cursor:pointer" title="المزامنة">☁️</div>
 <a class="pill" id="dlPill" href="https://github.com/MS7-tech-glatch/MS7./raw/main/MS7.apk" download style="display:none;text-decoration:none;color:var(--text);cursor:pointer">⬇ حمّل التطبيق</a>
+<div class="pill" id="guestBtn" style="display:none;cursor:pointer" title="سجّل دخول عشان تحفظ عاداتك وتتزامن">🔐 تسجيل الدخول</div>
 <div class="pill who" id="who" style="cursor:pointer;display:none" title="تسجيل الخروج"></div>
 </div>
 </header>
@@ -328,12 +334,13 @@ h1{font-size:38px;letter-spacing:6px;font-weight:900;background:linear-gradient(
 <button class="btn g" id="cancel">إلغاء</button>
 </div></div>
 
-<div id="welcome"><div><div class="wlogo">MS7</div><div class="wq" id="wq"></div></div></div>
+<div id="welcome"><div><div class="wlogo">MS7</div><div class="wsub">لتتبع العادات</div><div class="wq" id="wq"></div></div></div>
 
 <div id="ring"><div class="box"><div class="bell">⏰</div><h2 id="ringT"></h2><p id="ringS"></p><div class="det" id="ringD" style="display:none"></div><button class="btn" id="ringStop">▶ بدء المنبه</button>
 <button class="btn g" id="ringSnooze" style="display:none"></button></div></div>
 
-<div id="login"><h1>MS7</h1><p style="font-size:18px;color:var(--text);margin-bottom:12px">MS7 — تطبيق مجاني لتتبع العادات</p><ul class="feat"><li>⏰ منبه حقيقي لكل عادة، حتى لو التطبيق مقفول</li><li>🗓️ أسبوع وشهر وسنة وإحصائيات لكل فترة</li><li>🎁 نقاط ومكافآت وشارات إنجاز تشجعك تكمل</li><li>☁️ بياناتك على حسابك وبتتزامن بين كل أجهزتك</li></ul><p>سجّل دخولك بحساب جوجل عشان عاداتك تبقى ليك لوحدك وتظهر على كل أجهزتك.</p><button class="btn" id="loginBtn">🔐 الدخول بحساب جوجل</button><p id="loginErr" style="margin-top:16px;color:var(--red)"></p></div>
+<div id="login"><div class="logo big"><h1>MS7</h1><small>لتتبع العادات</small></div><p style="font-size:18px;color:var(--text);margin-bottom:12px">MS7 — تطبيق مجاني لتتبع العادات</p><ul class="feat"><li>⏰ منبه حقيقي لكل عادة، حتى لو التطبيق مقفول</li><li>🗓️ أسبوع وشهر وسنة وإحصائيات لكل فترة</li><li>🎁 نقاط ومكافآت وشارات إنجاز تشجعك تكمل</li><li>☁️ بياناتك على حسابك وبتتزامن بين كل أجهزتك</li></ul><p>التسجيل اختياري. جرّب التطبيق الأول، ولما تسجّل بحساب جوجل كل اللي عملته هيتحفظ في حسابك ويظهر على كل أجهزتك.</p><button class="btn" id="loginBtn">🔐 الدخول بحساب جوجل</button>
+<button class="btn g" id="loginSkip" style="display:none;margin-top:10px">جرّب التطبيق الأول</button><p id="loginErr" style="margin-top:16px;color:var(--red)"></p></div>
 
 <div class="modal" id="rwM"><div class="sheet" id="rwBox"></div></div>
 <div class="modal" id="achM"><div class="sheet" id="achBox"></div></div>
@@ -1367,8 +1374,8 @@ async function dbUrlOrThrow(){
 let syncing=false,again=false,pushT=null;
 function setStatus(s){
  const e=$('syn');if(!e)return;
- e.textContent=s==='ok'?'☁️ ✓':s==='sync'?'🔄':'📴';
- e.title=s==='ok'?'متزامن':s==='sync'?'بيتزامن...':'أوفلاين — هيتزامن لما النت يرجع';
+ e.textContent=s==='ok'?'☁️ ✓':s==='sync'?'🔄':s==='local'?'💾':'📴';
+ e.title=s==='ok'?'متزامن':s==='sync'?'بيتزامن...':s==='local'?'محفوظ على جهازك بس — سجّل دخول عشان تتزامن':'أوفلاين — هيتزامن لما النت يرجع';
 }
 function pushSoon(){clearTimeout(pushT);pushT=setTimeout(sync,1200)}
 function mergeAll(L,R){
@@ -1397,6 +1404,7 @@ function rerender(){
  header();
 }
 async function sync(){
+ if(UID===GUEST){setStatus('local');return}
  if(syncing){again=true;return}
  if(!navigator.onLine){setStatus('off');return}
  syncing=true;setStatus('sync');
@@ -1456,7 +1464,7 @@ function startApp(uid,u){
 $('who').onclick=async()=>{
  if(!confirm('تسجيل الخروج؟ بياناتك محفوظة في حسابك وهترجع لما تدخل تاني.'))return;
  try{if(auth)await auth.signOut();if(NATIVE&&FA)await FA.signOut()}catch(e){}
- localStorage.removeItem('ms7uid');
+ localStorage.removeItem('ms7uid');localStorage.setItem('ms7guest','1');
  location.reload();
 };
 $('loginBtn').onclick=async()=>{
@@ -1495,7 +1503,84 @@ function boot(){
  });
  auth.getRedirectResult().catch(e=>{$('loginErr').textContent='خطأ: '+(e.code||e.message)});
 }
-boot();
+
+/* ===== وضع التجربة (من غير تسجيل) والدخول الاختياري ===== */
+const GUEST='guest';
+function hasGuestData(){
+ try{
+  const v=JSON.parse(localStorage.getItem('ms7v3_'+GUEST)||'null');
+  if(!v)return false;
+  const x=v.x||{};
+  return !!((v.h&&v.h.length)||Object.keys(x.rw||{}).length||Object.keys(x.rd||{}).length||Object.keys(x.fz||{}).length);
+ }catch(e){return false}
+}
+function openLogin(){
+ $('loginSkip').textContent=started?'رجوع':'جرّب التطبيق الأول من غير تسجيل';
+ $('loginSkip').style.display='block';
+ $('login').classList.add('on');
+}
+function mergeGuestInto(){
+ const k='ms7v3_'+GUEST;
+ let g=null;
+ try{g=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+ if(!g)return;
+ const gh=Array.isArray(g.h)?g.h:Object.values(g.h||{});
+ const gt=g.t||{};
+ let moved=0;
+ const have=new Set(habits.map(h=>String(h.id)));
+ gh.forEach(h=>{
+  norm(h);
+  if(!have.has(String(h.id))&&!tomb[h.id]){habits.push(h);moved++}
+ });
+ Object.keys(gt).forEach(id=>{tomb[id]=Math.max(tomb[id]||0,gt[id])});
+ habits=habits.filter(h=>!tomb[h.id]);
+ X=mergeX(X,g.x);
+ localStorage.removeItem(k);
+ if(moved)toast('✅ اتنقلت عاداتك لحسابك');
+}
+function startApp2(uid,u){
+ if(started&&UID===uid)return;
+ started=true;
+ loadFor(uid);
+ if(uid!==GUEST){localStorage.setItem('ms7uid',uid);mergeGuestInto()}
+ checkBadges();schedSoon();
+ $('login').classList.remove('on');
+ const w=$('who'),g=$('guestBtn');
+ if(uid===GUEST){
+  w.style.display='none';g.style.display='flex';setStatus('local');
+ }else{
+  g.style.display='none';
+  w.style.display='flex';
+  w.innerHTML=(u&&u.photoURL)?'<img src="'+u.photoURL+'" alt="">':'👤';
+  w.title=((u&&(u.displayName||u.email))||'')+' — دوس لتسجيل الخروج';
+ }
+ save();renderWeek(false);header();
+}
+$('guestBtn').onclick=openLogin;
+$('loginSkip').onclick=()=>{
+ try{localStorage.setItem('ms7guest','1')}catch(e){}
+ $('login').classList.remove('on');
+ if(!started)startApp2(GUEST,null);
+};
+function boot2(){
+ const cached=localStorage.getItem('ms7uid');
+ const account=(cached&&cached!==GUEST)?cached:null;
+ const guestOk=()=>localStorage.getItem('ms7guest')==='1'||hasGuestData();
+ const noUser=()=>{if(guestOk())startApp2(GUEST,null);else openLogin()};
+ if(typeof firebase==='undefined'){
+  if(account){startApp2(account,null);setStatus('off')}else noUser();
+  return;
+ }
+ try{firebase.initializeApp(FBCFG);auth=firebase.auth()}
+ catch(e){if(account)startApp2(account,null);else noUser();return}
+ auth.onAuthStateChanged(u=>{
+  if(u){fbUser=u;startApp2(u.uid,u);sync()}
+  else if(account&&!navigator.onLine){startApp2(account,null);setStatus('off')}
+  else{fbUser=null;if(!started)noUser()}
+ });
+ auth.getRedirectResult().catch(e=>{$('loginErr').textContent='خطأ: '+(e.code||e.message)});
+}
+boot2();
 </script>
 </body>
 </html>
